@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script>
+        // Synchronous Client Route Session Guard
+        (function() {
+            const session = localStorage.getItem("CogniViewAdminSession");
+            if (!session) {
+                window.location.href = "login.html";
+            }
+        })();
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CogniView AR - Admin Dashboard</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- CSS Stylesheet -->
+    <link rel="stylesheet" href="css/styles.css">
+    
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Supabase JS Library CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <div class="logo-container">
+                    <!-- SVG Green Brain Logo -->
+                    <svg class="logo-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 2C8.5 2 6 4.5 6 8C6 9.5 6.5 10.5 7.5 11.5C6 12 5 13.5 5 15.5C5 18.5 7.5 21 11 21C11.5 21 12 20.8 12 20.2V2.8C12 2.2 11.5 2 11 2Z" fill="#10B981" opacity="0.85"/>
+                        <path d="M12 2C15.5 2 18 4.5 18 8C18 9.5 17.5 10.5 16.5 11.5C18 12 19 13.5 19 15.5C19 18.5 16.5 21 13 21C12.5 21 12 20.8 12 20.2V2.8C12 2.2 12.5 2 13 2Z" fill="#10B981"/>
+                        <path d="M9.5 7.5C9.5 7.5 10 6.5 11 6.5" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/>
+                        <path d="M14.5 7.5C14.5 7.5 14 6.5 13 6.5" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/>
+                    </svg>
+                    <span class="logo-text">Cogni<span class="logo-highlight">View AR</span></span>
+                </div>
+            </div>
+            
+            <nav class="sidebar-menu">
+                <ul>
+                    <li>
+                        <a href="#" class="menu-item active" data-view="dashboard">
+                            <i data-lucide="home"></i>
+                            <span>Dashboard</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="menu-item" data-view="users">
+                            <i data-lucide="users"></i>
+                            <span>User Management</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="menu-item" data-view="modules">
+                            <i data-lucide="graduation-cap"></i>
+                            <span>Learning Modules</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="menu-item" data-view="quizzes">
+                            <i data-lucide="file-text"></i>
+                            <span>Quiz Management</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="menu-item" data-view="analytics">
+                            <i data-lucide="pie-chart"></i>
+                            <span>Analytics & Reports</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <a href="#" class="menu-item" data-view="settings">
+                    <i data-lucide="settings"></i>
+                    <span>Settings</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="content-header">
+                <div class="header-title-area">
+                    <h1 id="view-title">Admin Dashboard</h1>
+                    <p id="current-date" class="header-date">Monday, 24 June 2024</p>
+                </div>
+                
+                <div class="header-actions">
+                    <button class="icon-button notification-btn" title="Notifications" id="notificationBellBtn">
+                        <i data-lucide="bell"></i>
+                        <span class="notification-badge" id="notificationBadge"></span>
+                    </button>
+                    
+                    <div class="admin-profile" id="adminProfileMenuBtn">
+                        <div class="avatar-container">
+                            <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&h=150&q=80" alt="Admin Avatar" class="profile-img" id="header-avatar">
+                        </div>
+                        <div class="admin-info">
+                            <span class="admin-name" id="header-name">Dr. Alexander Vogt</span>
+                            <span class="admin-role" id="header-role">Head Administrator</span>
+                        </div>
+                        <i data-lucide="chevron-down" class="dropdown-icon"></i>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Notification Panel Dropdown -->
+            <div class="notification-dropdown" id="notificationDropdown">
+                <div class="dropdown-header">
+                    <h3>Notifications</h3>
+                    <button class="clear-notifications" id="clearNotifications">Clear all</button>
+                </div>
+                <div class="notifications-list" id="notificationsList">
+                    <!-- Loaded dynamically -->
+                    <div class="empty-notifications">No new notifications</div>
+                </div>
+            </div>
+
+            <!-- Profile Dropdown Menu -->
+            <div class="profile-dropdown" id="profileDropdown">
+                <ul class="profile-dropdown-list">
+                    <li><a href="#" id="profile-dropdown-settings"><i data-lucide="user"></i> Profile Settings</a></li>
+                    <li><a href="#" id="profile-dropdown-theme-toggle"><i data-lucide="palette"></i> Toggle Theme</a></li>
+                    <li class="divider"></li>
+                    <li><a href="#" class="logout-link" id="profile-dropdown-logout"><i data-lucide="log-out"></i> Log Out</a></li>
+                </ul>
+            </div>
+
+            <!-- Dashboard Dynamic Views -->
+            <div class="content-body">
+                
+                <!-- 1. DASHBOARD VIEW -->
+                <section id="dashboard-view" class="view-section active">
+                    <!-- Stats Grid -->
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-icon-wrapper users">
+                                <i data-lucide="users"></i>
+                            </div>
+                            <div class="stat-details">
+                                <span class="stat-label">TOTAL USERS</span>
+                                <h2 class="stat-value" id="stat-total-users">24,592</h2>
+                                <span class="stat-badge positive">+12%</span>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon-wrapper students">
+                                <i data-lucide="user-check"></i>
+                            </div>
+                            <div class="stat-details">
+                                <span class="stat-label">ACTIVE STUDENTS</span>
+                                <h2 class="stat-value" id="stat-active-students">18,204</h2>
+                                <span class="stat-badge positive">+8.2%</span>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon-wrapper sessions">
+                                <i data-lucide="sparkles"></i>
+                            </div>
+                            <div class="stat-details">
+                                <span class="stat-label">AR SESSIONS</span>
+                                <h2 class="stat-value" id="stat-ar-sessions">85,290</h2>
+                                <span class="stat-badge positive">+24%</span>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon-wrapper quiz">
+                                <i data-lucide="trophy"></i>
+                            </div>
+                            <div class="stat-details">
+                                <span class="stat-label">QUIZ PERFORMANCE</span>
+                                <h2 class="stat-value" id="stat-quiz-perf">92.4%</h2>
+                                <span class="stat-badge positive">+5.4%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Dashboard Main Grid (Chart + Activity) -->
+                    <div class="dashboard-grid">
+                        <!-- Chart Card -->
+                        <div class="card chart-card">
+                            <div class="card-header">
+                                <div class="card-header-left">
+                                    <h3>Learning Engagement</h3>
+                                    <p class="card-subtitle">Monthly session duration trends</p>
+                                </div>
+                                <div class="card-header-right">
+                                    <select class="select-pill" id="chartFilter">
+                                        <option value="6">Last 6 Months</option>
+                                        <option value="12">Last 12 Months</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="engagementChart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Recent Activity Card -->
+                        <div class="card activity-card">
+                            <div class="card-header">
+                                <h3>Recent Activity</h3>
+                            </div>
+                            <div class="activity-timeline" id="recent-activities-list">
+                                <!-- Populated dynamically -->
+                            </div>
+                            <div class="activity-footer">
+                                <button class="btn btn-secondary btn-full" id="view-all-activity-btn">View All Activity</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 2. USER MANAGEMENT VIEW -->
+                <section id="users-view" class="view-section">
+                    <div class="users-layout-container">
+                        <!-- Left Content Area (Active, Pending, Sections) -->
+                        <div class="users-content-area">
+                            
+                            <!-- Roster Panel (Default) -->
+                            <div class="users-tab-panel active" id="panel-roster">
+                                <div class="action-bar">
+                                    <div class="search-box">
+                                        <i data-lucide="search"></i>
+                                        <input type="text" id="user-search-input" placeholder="Search students by name or email...">
+                                    </div>
+                                    <button class="btn btn-primary" id="open-add-user-modal">
+                                        <i data-lucide="user-plus"></i>
+                                        <span>Add Student</span>
+                                    </button>
+                                </div>
+
+                                <div class="card table-card">
+                                    <table class="data-table" id="users-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Student</th>
+                                                <th>Email</th>
+                                                <th>Section</th>
+                                                <th>Enrolled Modules</th>
+                                                <th>Avg Quiz Score</th>
+                                                <th>Status</th>
+                                                <th>Last Active</th>
+                                                <th class="text-right">Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="users-table-body">
+                                            <!-- Populated dynamically -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Pending Students Panel -->
+                            <div class="users-tab-panel" id="panel-pending">
+                                <div class="action-bar">
+                                    <div class="search-box">
+                                        <i data-lucide="search"></i>
+                                        <input type="text" id="pending-search-input" placeholder="Search pending requests...">
+                                    </div>
+                                </div>
+
+                                <div class="card table-card">
+                                    <table class="data-table" id="pending-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Student</th>
+                                                <th>Email</th>
+                                                <th>Requested On</th>
+                                                <th class="text-right" style="padding-right: 36px;">Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="pending-table-body">
+                                            <!-- Populated dynamically -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Manage Sections Panel -->
+                            <div class="users-tab-panel" id="panel-sections">
+                                <div class="action-bar">
+                                    <div class="search-box" style="visibility: hidden;">
+                                        <!-- Keep spacing matching visual flow -->
+                                    </div>
+                                    <button class="btn btn-primary" id="open-add-section-modal">
+                                        <i data-lucide="plus"></i>
+                                        <span>Add Section</span>
+                                    </button>
+                                </div>
+
+                                <div class="sections-grid" id="sections-grid-container">
+                                    <!-- Populated dynamically -->
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <!-- Right Sidebar Selection Tabs -->
+                        <div class="card users-tabs-card">
+                            <ul class="users-tabs-list">
+                                <li>
+                                    <button class="users-tab-btn active" data-users-tab="roster">
+                                        <span><i data-lucide="users"></i> Active Students</span>
+                                    </button>
+                                </li>
+                                <li>
+                                    <button class="users-tab-btn" data-users-tab="pending">
+                                        <span><i data-lucide="user-check"></i> Pending Students</span>
+                                        <span class="badge-count" id="pending-badge-count">0</span>
+                                    </button>
+                                </li>
+                                <li>
+                                    <button class="users-tab-btn" data-users-tab="sections">
+                                        <span><i data-lucide="folder"></i> Manage Sections</span>
+                                    </button>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 3. LEARNING MODULES VIEW -->
+                <section id="modules-view" class="view-section">
+                    <div class="action-bar">
+                        <div class="search-box">
+                            <i data-lucide="search"></i>
+                            <input type="text" id="module-search-input" placeholder="Search learning modules...">
+                        </div>
+                        <button class="btn btn-primary" id="open-add-module-modal">
+                            <i data-lucide="plus"></i>
+                            <span>Add New Module</span>
+                        </button>
+                    </div>
+
+                    <!-- Modules Grid -->
+                    <div class="modules-grid" id="modules-grid-container">
+                        <!-- Populated dynamically -->
+                    </div>
+                </section>
+
+                <!-- 3B. MODULE DETAILS VIEW -->
+                <section id="module-details-view" class="view-section">
+                    <div class="back-btn-container" style="margin-bottom: 24px;">
+                        <button class="btn btn-secondary btn-small" id="back-to-modules-btn">
+                            <i data-lucide="arrow-left"></i> Back to Modules
+                        </button>
+                    </div>
+
+                    <!-- Module Info Banner Card -->
+                    <div class="card module-detail-banner-card" style="margin-bottom: 32px; overflow: hidden; border-radius: var(--border-radius-md);">
+                        <div class="module-detail-banner" id="module-detail-banner-cover" style="height: 180px; position: relative; background-size: cover; background-position: center; display: flex; align-items: flex-end;">
+                            <div class="module-cover-overlay" style="background: linear-gradient(to top, rgba(0,0,0,0.8), transparent);"></div>
+                            <span class="module-category-pill" id="module-detail-category" style="position: absolute; top: 16px; left: 16px;">Anatomy</span>
+                            <div style="position: relative; z-index: 2; padding: 24px; color: #ffffff;">
+                                <h2 id="module-detail-title" style="font-size: 26px; font-weight: 700; margin-bottom: 4px; text-shadow: 0 2px 4px rgba(0,0,0,0.3);">Module Title</h2>
+                                <p id="module-detail-desc" style="color: rgba(255, 255, 255, 0.85); line-height: 1.4; max-width: 800px; font-size: 13.5px; text-shadow: 0 1px 2px rgba(0,0,0,0.3);">Module Description</p>
+                            </div>
+                        </div>
+                        <div style="padding: 16px 24px; background-color: var(--bg-secondary); border-top: 1px solid var(--border-color); display: flex; gap: 32px; font-size: 13px; color: var(--text-secondary);">
+                            <div>
+                                <span style="display: block; font-size: 11px; font-weight: 600; text-transform: uppercase; margin-bottom: 2px;">Total Chapters</span>
+                                <strong id="module-detail-chapters-count" style="font-size: 16px; color: var(--text-primary);">0 Chapters</strong>
+                            </div>
+                            <div>
+                                <span style="display: block; font-size: 11px; font-weight: 600; text-transform: uppercase; margin-bottom: 2px;">Date Created</span>
+                                <strong id="module-detail-created-at" style="font-size: 16px; color: var(--text-primary);">-</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chapters Action Bar -->
+                    <div class="action-bar" style="margin-bottom: 24px;">
+                        <div class="search-box">
+                            <i data-lucide="search"></i>
+                            <input type="text" id="chapter-search-input" placeholder="Search chapters by title...">
+                        </div>
+                        <button class="btn btn-primary" id="open-add-chapter-modal">
+                            <i data-lucide="plus"></i>
+                            <span>Add Chapter</span>
+                        </button>
+                    </div>
+
+                    <!-- Chapters Loading State -->
+                    <div id="chapters-loading" style="display: none; text-align: center; padding: 64px 0;">
+                        <div class="spinner" style="border: 4px solid var(--border-color); border-top: 4px solid var(--primary-color); border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin: 0 auto 16px;"></div>
+                        <p style="color: var(--text-secondary); font-weight: 500;">Retrieving chapters from database...</p>
+                    </div>
+
+                    <!-- Chapters Grid / Empty State -->
+                    <div class="chapters-grid" id="chapters-grid-container" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 24px;">
+                        <!-- Populated dynamically -->
+                    </div>
+
+                    <!-- Chapters Pagination -->
+                    <div id="chapters-pagination" style="display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 32px;">
+                        <!-- Generated dynamically -->
+                    </div>
+                </section>
+
+                <!-- 4. QUIZ MANAGEMENT VIEW -->
+                <section id="quizzes-view" class="view-section">
+                    <div class="action-bar">
+                        <div class="search-box">
+                            <i data-lucide="search"></i>
+                            <input type="text" id="quiz-search-input" placeholder="Search quizzes...">
+                        </div>
+                        <button class="btn btn-primary" id="open-add-quiz-modal">
+                            <i data-lucide="plus"></i>
+                            <span>Create Quiz</span>
+                        </button>
+                    </div>
+
+                    <!-- Quizzes Grid -->
+                    <div class="quizzes-grid" id="quizzes-grid-container">
+                        <!-- Populated dynamically -->
+                    </div>
+                </section>
+
+                <!-- 5. ANALYTICS & REPORTS VIEW -->
+                <section id="analytics-view" class="view-section">
+                    <div class="analytics-header-row">
+                        <div class="card stat-mini-card">
+                            <span class="mini-label">Avg. Study Duration</span>
+                            <h3 id="analytics-avg-duration">42.5 mins</h3>
+                        </div>
+                        <div class="card stat-mini-card">
+                            <span class="mini-label">Quiz Completion Rate</span>
+                            <h3 id="analytics-comp-rate">88.2%</h3>
+                        </div>
+                        <div class="card stat-mini-card">
+                            <span class="mini-label">Total AR Sessions</span>
+                            <h3 id="analytics-total-sessions">85,290</h3>
+                        </div>
+                    </div>
+
+                    <div class="analytics-grid">
+                        <div class="card">
+                            <div class="card-header">
+                                <h3>Quiz Score Distribution</h3>
+                                <p class="card-subtitle">Performance breakdown by grade range</p>
+                            </div>
+                            <div class="chart-container-large">
+                                <canvas id="quizDistributionChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-header">
+                                <h3>Active Times</h3>
+                                <p class="card-subtitle">Student logins by hour of day</p>
+                            </div>
+                            <div class="chart-container-large">
+                                <canvas id="activeTimesChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="card col-span-2">
+                            <div class="card-header">
+                                <h3>Engagement by Module</h3>
+                                <p class="card-subtitle">Total AR time (hours) spent on each anatomy module</p>
+                            </div>
+                            <div class="chart-container-large">
+                                <canvas id="moduleEngagementChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 6. SETTINGS VIEW -->
+                <section id="settings-view" class="view-section">
+                    <div class="settings-container">
+                        <!-- Settings Sidebar Tabs -->
+                        <div class="card settings-tabs-card">
+                            <ul class="settings-tabs-list">
+                                <li><button class="settings-tab-btn active" data-settings-tab="profile"><i data-lucide="user"></i> Admin Profile</button></li>
+                                <li><button class="settings-tab-btn" data-settings-tab="appearance"><i data-lucide="palette"></i> Appearance</button></li>
+                                <li><button class="settings-tab-btn" data-settings-tab="system"><i data-lucide="sliders"></i> System Config</button></li>
+                                <li><button class="settings-tab-btn" data-settings-tab="student-manager"><i data-lucide="users"></i> Student Manager</button></li>
+                            </ul>
+                        </div>
+
+                        <!-- Settings Content -->
+                        <div class="card settings-content-card">
+                            
+                            <!-- Profile Tab -->
+                            <div class="settings-tab-content active" id="settings-profile">
+                                <h3>Admin Profile Settings</h3>
+                                <p class="tab-subtitle">Update your personal information and login credentials.</p>
+                                
+                                <form id="admin-profile-form" class="settings-form">
+                                    <div class="avatar-upload-row">
+                                        <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&h=150&q=80" alt="Admin Avatar" class="profile-img-large" id="settings-avatar-preview">
+                                        <div class="avatar-upload-actions">
+                                            <label for="admin-avatar-input" class="btn btn-secondary">
+                                                <i data-lucide="upload"></i> Upload Image
+                                            </label>
+                                            <input type="file" id="admin-avatar-input" accept="image/*" style="display: none;">
+                                            <p class="form-hint">JPG, PNG or GIF. Max size 2MB.</p>
+                                        </div>
+                                    </div>
+
+                                    <div class="form-row">
+                                        <div class="form-group">
+                                            <label for="admin-name-input">Full Name</label>
+                                            <input type="text" id="admin-name-input" value="Dr. Alexander Vogt" required>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="admin-role-input">Role/Title</label>
+                                            <input type="text" id="admin-role-input" value="Head Administrator" required>
+                                        </div>
+                                    </div>
+
+                                    <div class="form-row">
+                                        <div class="form-group">
+                                            <label for="admin-email-input">Email Address</label>
+                                            <input type="email" id="admin-email-input" value="alexander.vogt@cogniview.edu" required>
+                                        </div>
+                                    </div>
+
+                                    <div class="form-actions" style="gap: 12px;">
+                                        <button type="button" class="btn btn-danger" id="settings-logout-btn">
+                                            <i data-lucide="log-out"></i> Log Out
+                                        </button>
+                                        <button type="submit" class="btn btn-primary">Save Profile Changes</button>
+                                    </div>
+                                </form>
+                            </div>
+
+                            <!-- Appearance Tab -->
+                            <div class="settings-tab-content" id="settings-appearance">
+                                <h3>Interface Appearance</h3>
+                                <p class="tab-subtitle">Customize the look and feel of the CogniView AR Admin Panel.</p>
+                                
+                                <div class="settings-options-list">
+                                    <div class="option-row">
+                                        <div class="option-details">
+                                            <h4>Dark Theme</h4>
+                                            <p>Toggle high-contrast dark theme mode for night use.</p>
+                                        </div>
+                                        <div class="toggle-switch">
+                                            <input type="checkbox" id="dark-theme-toggle">
+                                            <label for="dark-theme-toggle" class="switch-slider"></label>
+                                        </div>
+                                    </div>
+                                    <div class="option-row">
+                                        <div class="option-details">
+                                            <h4>Reduce Motion</h4>
+                                            <p>Disable page transition and button click animations.</p>
+                                        </div>
+                                        <div class="toggle-switch">
+                                            <input type="checkbox" id="reduce-motion-toggle">
+                                            <label for="reduce-motion-toggle" class="switch-slider"></label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- System Tab -->
+                            <div class="settings-tab-content" id="settings-system">
+                                <h3>System Configurations</h3>
+                                <p class="tab-subtitle">Configure administrative policies and quiz thresholds.</p>
+                                
+                                <form id="system-config-form" class="settings-form">
+                                    <div class="form-row">
+                                        <div class="form-group">
+                                            <label for="passing-score-input">Quiz Passing Score (%)</label>
+                                            <input type="number" id="passing-score-input" min="50" max="100" value="75">
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="max-quiz-attempts">Maximum Quiz Attempts</label>
+                                            <select id="max-quiz-attempts">
+                                                <option value="1">1 Attempt</option>
+                                                <option value="2">2 Attempts</option>
+                                                <option value="3" selected>3 Attempts</option>
+                                                <option value="unlimited">Unlimited</option>
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    <div class="option-row" style="padding-left: 0; padding-right: 0;">
+                                        <div class="option-details">
+                                            <h4>Require AR Device Calibration</h4>
+                                            <p>Students must calibrate their AR headsets before joining interactive sessions.</p>
+                                        </div>
+                                        <div class="toggle-switch">
+                                            <input type="checkbox" id="require-calibration" checked>
+                                            <label for="require-calibration" class="switch-slider"></label>
+                                        </div>
+                                    </div>
+
+                                    <div class="form-actions">
+                                        <button type="submit" class="btn btn-primary">Save System Config</button>
+                                    </div>
+                                </form>
+                            </div>
+                            
+                            <!-- Student Manager Tab -->
+                            <div class="settings-tab-content" id="settings-student-manager">
+                                <h3>Student Manager Registration Logs</h3>
+                                <p class="tab-subtitle">Audit trails of student registration requests (Accepted or Declined).</p>
+                                
+                                <div class="card table-card" style="margin-top: 24px; border: 1px solid var(--border-color); border-radius: 12px; overflow: hidden; background: var(--card-bg);">
+                                    <table class="data-table">
+                                        <thead>
+                                            <tr>
+                                                <th style="padding: 16px;">Student Name</th>
+                                                <th>Email Address</th>
+                                                <th>Status</th>
+                                                <th>Assigned Section</th>
+                                                <th>Action Date</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="student-manager-logs-body">
+                                            <!-- Populated dynamically -->
+                                            <tr>
+                                                <td colspan="5" class="empty-notifications" style="text-align: center; padding: 48px; color: var(--text-secondary);">
+                                                    No student acceptance/decline decisions recorded yet.
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- ================= MODALS ================= -->
+
+    <!-- 1. Add/Edit Student Modal -->
+    <div class="modal" id="userModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="userModalTitle">Add New Student</h3>
+                <button class="close-btn" id="closeUserModal">&times;</button>
+            </div>
+            <form id="userForm">
+                <input type="hidden" id="user-idx">
+                <div class="form-group">
+                    <label for="user-name">Full Name</label>
+                    <input type="text" id="user-name" placeholder="Enter student's full name" required>
+                </div>
+                <div class="form-group">
+                    <label for="user-email">Email Address</label>
+                    <input type="email" id="user-email" placeholder="Enter student's email address" required>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="user-status">Status</label>
+                        <select id="user-status">
+                            <option value="Active">Active</option>
+                            <option value="Inactive">Inactive</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="user-avatar-gender">Avatar Style</label>
+                        <select id="user-avatar-gender">
+                            <option value="female">Female Profile</option>
+                            <option value="male">Male Profile</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group" style="margin-top: 12px;">
+                    <label for="user-section">Assign Class Section</label>
+                    <select id="user-section" class="select-pill" style="width: 100%; border-radius: 12px; height: 46px; background-color: var(--input-bg);">
+                        <!-- Populated dynamically -->
+                    </select>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" id="cancelUserModal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="saveUserBtn">Add Student</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. Add/Edit Learning Module Modal -->
+    <div class="modal" id="moduleModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="moduleModalTitle">Add New Learning Module</h3>
+                <button class="close-btn" id="closeModuleModal">&times;</button>
+            </div>
+            <form id="moduleForm">
+                <input type="hidden" id="module-idx">
+                <div class="form-group">
+                    <label for="module-title">Module Title</label>
+                    <input type="text" id="module-title" placeholder="e.g. Cerebral Cortex Structure" required>
+                </div>
+                <div class="form-group">
+                    <label for="module-category">Category</label>
+                    <select id="module-category" required>
+                        <option value="Anatomy">Anatomy</option>
+                        <option value="Physiology">Physiology</option>
+                        <option value="Neurology">Neurology</option>
+                        <option value="Clinical Case">Clinical Case</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="module-description">Description</label>
+                    <textarea id="module-description" rows="3" placeholder="Provide a summary of the learning material..." required></textarea>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="module-ar-model">AR Model Asset</label>
+                        <select id="module-ar-model">
+                            <option value="brain-model-3d">Brain Model 3D (Cerebral)</option>
+                            <option value="limbic-model-3d">Limbic System 3D</option>
+                            <option value="frontal-lobe-3d">Frontal Lobe Focus 3D</option>
+                            <option value="neuro-synapse-3d">Synaptic Connection 3D</option>
+                            <option value="none">None (Standard PDF/Text Only)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="module-cover-img">Cover Aesthetic</label>
+                        <select id="module-cover-img">
+                            <option value="mesh">Neural Mesh (Purple/Blue)</option>
+                            <option value="scan">Brain Scan (Cyan/Neon)</option>
+                            <option value="circuit">Synapse Network (Emerald/Green)</option>
+                            <option value="abstract">Abstract Organic (Pink/Orange)</option>
+                            <!-- Custom Images from images folder -->
+                            <option value="VisualStructures.jpg">Visual Structures Image</option>
+                            <option value="sensory perception.jpg">Sensory & Perception Image</option>
+                            <option value="Attention and focus.jpg">Attention & Focus Image</option>
+                            <option value="frontlobe.jpg">Frontal Lobe/Problem Solving Image</option>
+                            <option value="memory and recall.jpg">Memory & Recall Image</option>
+                            <option value="Cognitive Science.jpg">Cognitive Science Image</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="module-resource-url">PDF / Reference URL</label>
+                    <input type="url" id="module-resource-url" placeholder="https://example.edu/modules/resource.pdf">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" id="cancelModuleModal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="saveModuleBtn">Create Module</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2B. Add/Edit Chapter Modal -->
+    <div class="modal" id="chapterModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="chapterModalTitle">Add New Chapter</h3>
+                <button class="close-btn" id="closeChapterModal">&times;</button>
+            </div>
+            <form id="chapterForm" style="display: flex; flex-direction: column; gap: 16px;">
+                <input type="hidden" id="chapter-idx">
+                <input type="hidden" id="chapter-module-id">
+                
+                <div class="form-row">
+                    <div class="form-group" style="flex: 1;">
+                        <label for="chapter-number">Chapter Number</label>
+                        <input type="number" id="chapter-number" min="1" placeholder="e.g. 1" required>
+                    </div>
+                    <div class="form-group" style="flex: 2;">
+                        <label for="chapter-title">Chapter Title</label>
+                        <input type="text" id="chapter-title" placeholder="e.g. Overview of Visual Pathways" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="chapter-description">Description</label>
+                    <textarea id="chapter-description" rows="3" placeholder="Provide a summary of the chapter content..." required style="resize: vertical;"></textarea>
+                </div>
+
+                <!-- Chapter Image Upload and Path -->
+                <div class="form-group">
+                    <label>Chapter Cover Image (Upload or specify file path/URL)</label>
+                    <div style="display: flex; gap: 12px; align-items: center;">
+                        <input type="file" id="chapter-image-file" accept="image/*" style="flex: 1; padding: 8px; border: 1px solid var(--border-color); border-radius: var(--border-radius-sm); background-color: var(--input-bg);">
+                        <span style="font-size: 12px; color: var(--text-secondary); font-weight: 500;">OR URL/Path:</span>
+                        <input type="text" id="chapter-image-url" placeholder="e.g. images/VisualStructures.jpg" style="flex: 1;">
+                    </div>
+                </div>
+
+                <!-- Lesson PDF Upload and Path -->
+                <div class="form-group">
+                    <label>Lesson PDF (Upload or specify file path/URL)</label>
+                    <div style="display: flex; gap: 12px; align-items: center;">
+                        <input type="file" id="chapter-pdf-file" accept=".pdf" style="flex: 1; padding: 8px; border: 1px solid var(--border-color); border-radius: var(--border-radius-sm); background-color: var(--input-bg);">
+                        <span style="font-size: 12px; color: var(--text-secondary); font-weight: 500;">OR URL/Path:</span>
+                        <input type="text" id="chapter-pdf-url" placeholder="e.g. https://example.edu/lesson.pdf" style="flex: 1;">
+                    </div>
+                </div>
+
+                <!-- Video Upload and Path & Additional Files Upload and Path -->
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Video URL / Upload</label>
+                        <div style="display: flex; flex-direction: column; gap: 8px;">
+                            <input type="file" id="chapter-video-file" accept="video/*" style="padding: 8px; border: 1px solid var(--border-color); border-radius: var(--border-radius-sm); background-color: var(--input-bg);">
+                            <input type="text" id="chapter-video-url" placeholder="e.g. Video URL">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Additional Files</label>
+                        <div style="display: flex; flex-direction: column; gap: 8px;">
+                            <input type="file" id="chapter-files-file" accept="*" style="padding: 8px; border: 1px solid var(--border-color); border-radius: var(--border-radius-sm); background-color: var(--input-bg);">
+                            <input type="text" id="chapter-files-url" placeholder="e.g. Resources ZIP URL">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer" style="margin-top: 12px;">
+                    <button type="button" class="btn btn-secondary" id="cancelChapterModal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="saveChapterBtn">Save Chapter</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 3. Add/Edit Quiz Modal -->
+    <div class="modal" id="quizModal">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h3 id="quizModalTitle">Create Interactive Quiz</h3>
+                <button class="close-btn" id="closeQuizModal">&times;</button>
+            </div>
+            <form id="quizForm">
+                <input type="hidden" id="quiz-idx">
+                <div class="form-row">
+                    <div class="form-group" style="flex: 2;">
+                        <label for="quiz-title">Quiz Title</label>
+                        <input type="text" id="quiz-title" placeholder="e.g. Frontal Lobe Anatomy Assessment" required>
+                    </div>
+                    <div class="form-group" style="flex: 1;">
+                        <label for="quiz-module-id">Associated Module</label>
+                        <select id="quiz-module-id" required>
+                            <!-- Populated dynamically -->
+                        </select>
+                    </div>
+                </div>
+                
+                <!-- Question Manager Section -->
+                <div class="quiz-question-manager">
+                    <div class="section-divider">
+                        <h4>Quiz Questions</h4>
+                        <button type="button" class="btn btn-secondary btn-small" id="add-question-btn">
+                            <i data-lucide="plus"></i> Add Question
+                        </button>
+                    </div>
+                    
+                    <div class="questions-list-builder" id="questionsBuilder">
+                        <!-- Added questions inputs generated here -->
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" id="cancelQuizModal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="saveQuizBtn">Create Quiz</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 4. Accept Student and Assign Section Modal -->
+    <div class="modal" id="assignSectionModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Accept Student</h3>
+                <button class="close-btn" id="closeAssignSectionModal">&times;</button>
+            </div>
+            <form id="assignSectionForm">
+                <input type="hidden" id="assign-pending-idx">
+                <input type="hidden" id="assign-pending-email">
+                <div class="form-group" style="margin-bottom: 16px;">
+                    <p style="font-size: 14.5px; color: var(--text-secondary); line-height: 1.5;">
+                        Choose the section where <strong id="assign-student-name" style="color: var(--text-primary);">[Student Name]</strong> will be assigned upon acceptance.
+                    </p>
+                </div>
+                <div class="form-group">
+                    <label for="assign-section-select">Class Section</label>
+                    <select id="assign-section-select" class="select-pill" style="width: 100%; border-radius: 12px; height: 46px; background-color: var(--input-bg);" required>
+                        <!-- Populated dynamically -->
+                    </select>
+                </div>
+                <div class="modal-footer" style="margin-top: 24px; padding-top: 16px;">
+                    <button type="button" class="btn btn-secondary" id="cancelAssignSectionModal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="confirmAssignSectionBtn">Accept Student</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 5. Add Section Modal -->
+    <div class="modal" id="sectionModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Add Class Section</h3>
+                <button class="close-btn" id="closeSectionModal">&times;</button>
+            </div>
+            <form id="sectionForm">
+                <div class="form-group">
+                    <label for="section-name-input">Section Name</label>
+                    <input type="text" id="section-name-input" placeholder="e.g. Section A, BSCS 3-1" style="width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--border-color); background-color: var(--input-bg); color: var(--text-primary);" required>
+                </div>
+                <div class="modal-footer" style="margin-top: 24px; padding-top: 16px;">
+                    <button type="button" class="btn btn-secondary" id="cancelSectionModal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="saveSectionBtn">Create Section</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Global Toast Notifications -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- App JavaScript Modules -->
+    <script src="js/supabase.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/dashboard.js"></script>
+    <script src="js/users.js"></script>
+    <script src="js/modules.js"></script>
+    <script src="js/quizzes.js"></script>
+    <script src="js/analytics.js"></script>
+    <script src="js/settings.js"></script>
+</body>
+</html>

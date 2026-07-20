@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CogniView AR - Administrator Login</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Supabase JS Library CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <!-- Styling -->
+    <style>
+        :root {
+            --primary-color: #10b981;
+            --primary-hover: #059669;
+            --primary-light: rgba(16, 185, 129, 0.08);
+
+            --bg-gradient-start: #f1faf3;
+            --bg-gradient-end: #dcefd9;
+
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --border-color: #e2e8f0;
+            --input-bg: #f8fafc;
+
+            --shadow-card: 0 20px 48px rgba(16, 46, 26, 0.08);
+            --font-sans: 'Inter', sans-serif;
+            --font-heading: 'Outfit', sans-serif;
+        }
+
+        /* Dark Mode support on login page as well if system theme matches */
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg-gradient-start: #0a110d;
+                --bg-gradient-end: #040905;
+                --text-primary: #f8fafc;
+                --text-secondary: #94a3b8;
+                --border-color: #1e293b;
+                --input-bg: #0f172a;
+                --shadow-card: 0 20px 48px rgba(0, 0, 0, 0.4);
+            }
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: var(--font-sans);
+            background: radial-gradient(circle, var(--bg-gradient-start) 0%, var(--bg-gradient-end) 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 24px;
+            position: relative;
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Visual Watermarks */
+        .watermark-left,
+        .watermark-right {
+            position: absolute;
+            width: 320px;
+            height: 320px;
+            opacity: 0.12;
+            z-index: 1;
+            pointer-events: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 24px;
+            background-color: var(--primary-light);
+            border: 1px dashed var(--primary-color);
+        }
+
+        .watermark-left {
+            left: 8%;
+            top: 15%;
+            transform: rotate(-12deg);
+        }
+
+        .watermark-right {
+            right: 8%;
+            bottom: 15%;
+            transform: rotate(15deg);
+        }
+
+        .watermark-left svg,
+        .watermark-right svg {
+            width: 70%;
+            height: 70%;
+            stroke: var(--primary-color);
+            fill: none;
+        }
+
+        /* Centered Login Card Container */
+        .login-card {
+            background-color: rgba(255, 255, 255, 0.95);
+            width: 480px;
+            max-width: 100%;
+            border-radius: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            box-shadow: var(--shadow-card);
+            padding: 48px 40px;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            backdrop-filter: blur(12px);
+            transition: all 0.3s;
+        }
+
+        [data-theme="dark"] .login-card,
+        @media (prefers-color-scheme: dark) {
+            .login-card {
+                background-color: rgba(17, 24, 39, 0.9);
+                border: 1px solid rgba(255, 255, 255, 0.05);
+            }
+        }
+
+        /* Brand Logo styles */
+        .brand-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 28px;
+        }
+
+        .logo-icon {
+            width: 36px;
+            height: 36px;
+            filter: drop-shadow(0 2px 8px rgba(16, 185, 129, 0.2));
+        }
+
+        .logo-text {
+            font-family: var(--font-heading);
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text-primary);
+            letter-spacing: -0.5px;
+        }
+
+        .logo-highlight {
+            color: var(--primary-color);
+        }
+
+        /* Login Heading Title */
+        .login-title-section {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .login-title-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+        }
+
+        .login-title-row i {
+            color: var(--primary-color);
+            width: 20px;
+            height: 20px;
+        }
+
+        .login-title-row h2 {
+            font-family: var(--font-heading);
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+        }
+
+        .login-subtitle {
+            font-size: 13.5px;
+            color: var(--text-secondary);
+        }
+
+        /* Form elements styling */
+        .login-form {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .form-group label {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-wrapper i.prefix-icon {
+            position: absolute;
+            left: 16px;
+            color: var(--text-secondary);
+            width: 18px;
+            height: 18px;
+            pointer-events: none;
+        }
+
+        .input-wrapper input {
+            width: 100%;
+            padding: 14px 16px 14px 48px;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            background-color: var(--input-bg);
+            color: var(--text-primary);
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+
+        .input-wrapper input:focus {
+            border-color: var(--primary-color);
+            background-color: rgba(255, 255, 255, 1);
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+        }
+
+        /* Toggle password visual indicator */
+        .toggle-password {
+            position: absolute;
+            right: 16px;
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 4px;
+        }
+
+        .toggle-password:hover {
+            color: var(--primary-color);
+        }
+
+        .toggle-password i {
+            width: 18px;
+            height: 18px;
+        }
+
+        /* Checkbox option rows */
+        .options-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13.5px;
+        }
+
+        .remember-me {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .remember-me input {
+            accent-color: var(--primary-color);
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+
+        .forgot-password {
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        .forgot-password:hover {
+            color: var(--primary-hover);
+        }
+
+        /* Submit Action Button */
+        .btn-submit {
+            background-color: var(--primary-color);
+            color: #ffffff;
+            border: none;
+            padding: 14px;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s;
+            margin-top: 8px;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2);
+        }
+
+        .btn-submit:hover {
+            background-color: var(--primary-hover);
+            box-shadow: 0 6px 16px rgba(16, 185, 129, 0.3);
+            transform: translateY(-1px);
+        }
+
+        .btn-submit:active {
+            transform: translateY(0);
+        }
+
+        /* Info Disclaimer Box */
+        .info-box {
+            display: flex;
+            gap: 12px;
+            background-color: rgba(16, 185, 129, 0.05);
+            border: 1px solid rgba(16, 185, 129, 0.15);
+            border-radius: 12px;
+            padding: 16px;
+            margin-top: 24px;
+            width: 100%;
+        }
+
+        .info-box i {
+            color: var(--primary-color);
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .info-text {
+            font-size: 11.5px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        /* Footer labels */
+        .authorized-footer {
+            margin-top: 36px;
+            text-align: center;
+            z-index: 10;
+        }
+
+        .footer-header {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            letter-spacing: 1.5px;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .footer-header i {
+            width: 12px;
+            height: 12px;
+            color: var(--text-secondary);
+        }
+
+        .footer-subtitle {
+            font-size: 9px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            letter-spacing: 0.8px;
+            opacity: 0.7;
+        }
+
+        /* Toast Popup Alerts */
+        .toast-container {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 10000;
+        }
+
+        .toast {
+            background-color: #ffffff;
+            border-left: 4px solid var(--primary-color);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            border-radius: 8px;
+            padding: 14px 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 13.5px;
+            font-weight: 500;
+            color: var(--text-primary);
+            animation: toastIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .toast.error {
+            border-left-color: #ef4444;
+        }
+
+        @keyframes toastIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .toast.fade-out {
+            animation: toastOut 0.3s ease forwards;
+        }
+
+        @keyframes toastOut {
+            to {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Neural Web Watermark Left -->
+    <div class="watermark-left">
+        <svg viewBox="0 0 100 100">
+            <circle cx="20" cy="20" r="4" fill="currentColor" />
+            <circle cx="50" cy="30" r="4" fill="currentColor" />
+            <circle cx="80" cy="20" r="4" fill="currentColor" />
+            <circle cx="30" cy="60" r="4" fill="currentColor" />
+            <circle cx="70" cy="70" r="4" fill="currentColor" />
+            <line x1="20" y1="20" x2="50" y2="30" stroke="currentColor" stroke-width="1" />
+            <line x1="50" y1="30" x2="80" y2="20" stroke="currentColor" stroke-width="1" />
+            <line x1="20" y1="20" x2="30" y2="60" stroke="currentColor" stroke-width="1" />
+            <line x1="50" y1="30" x2="30" y2="60" stroke="currentColor" stroke-width="1" />
+            <line x1="50" y1="30" x2="70" y2="70" stroke="currentColor" stroke-width="1" />
+            <line x1="80" y1="20" x2="70" y2="70" stroke="currentColor" stroke-width="1" />
+            <line x1="30" y1="60" x2="70" y2="70" stroke="currentColor" stroke-width="1" />
+        </svg>
+    </div>
+
+    <!-- Brain Watermark Right -->
+    <div class="watermark-right">
+        <svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1">
+            <path
+                d="M12 2C8.5 2 6 4.5 6 8C6 9.5 6.5 10.5 7.5 11.5C6 12 5 13.5 5 15.5C5 18.5 7.5 21 11 21C11.5 21 12 20.8 12 20.2V2.8C12 2.2 11.5 2 11 2Z" />
+            <path
+                d="M12 2C15.5 2 18 4.5 18 8C18 9.5 17.5 10.5 16.5 11.5C18 12 19 13.5 19 15.5C19 18.5 16.5 21 13 21C12.5 21 12 20.8 12 20.2V2.8C12 2.2 12.5 2 13 2Z" />
+        </svg>
+    </div>
+
+    <!-- Login Card -->
+    <div class="login-card">
+        <div class="brand-header">
+            <svg class="logo-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path
+                    d="M12 2C8.5 2 6 4.5 6 8C6 9.5 6.5 10.5 7.5 11.5C6 12 5 13.5 5 15.5C5 18.5 7.5 21 11 21C11.5 21 12 20.8 12 20.2V2.8C12 2.2 11.5 2 11 2Z"
+                    fill="#10B981" opacity="0.85" />
+                <path
+                    d="M12 2C15.5 2 18 4.5 18 8C18 9.5 17.5 10.5 16.5 11.5C18 12 19 13.5 19 15.5C19 18.5 16.5 21 13 21C12.5 21 12 20.8 12 20.2V2.8C12 2.2 12.5 2 13 2Z"
+                    fill="#10B981" />
+                <path d="M9.5 7.5C9.5 7.5 10 6.5 11 6.5" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" />
+                <path d="M14.5 7.5C14.5 7.5 14 6.5 13 6.5" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" />
+            </svg>
+            <span class="logo-text">Cogni<span class="logo-highlight">View AR</span></span>
+        </div>
+
+        <div class="login-title-section">
+            <div class="login-title-row">
+                <i data-lucide="shield-check"></i>
+                <h2>Administrator Login</h2>
+            </div>
+            <p class="login-subtitle">Secure access to the AR Learning Management System</p>
+        </div>
+
+        <form class="login-form" id="loginForm">
+            <div class="form-group">
+                <label for="adminEmail">Admin Email / Nickname</label>
+                <div class="input-wrapper">
+                    <i data-lucide="mail" class="prefix-icon" id="user-prefix-icon"></i>
+                    <input type="text" id="adminEmail" placeholder="admin@cogniview.edu" required autofocus>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="adminPassword">Password</label>
+                <div class="input-wrapper">
+                    <i data-lucide="lock" class="prefix-icon"></i>
+                    <input type="password" id="adminPassword" placeholder="••••••••" required>
+                    <button type="button" class="toggle-password" id="togglePasswordBtn"
+                        title="Toggle password visibility">
+                        <i data-lucide="eye" id="togglePasswordIcon"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="options-row">
+                <label class="remember-me">
+                    <input type="checkbox" id="rememberMe">
+                    <span>Remember Me</span>
+                </label>
+                <a href="#" class="forgot-password" id="forgotPasswordLink">Forgot Password?</a>
+            </div>
+
+            <button type="submit" class="btn-submit" id="submitBtn">
+                <span>Sign In to Dashboard</span>
+                <i data-lucide="arrow-right"></i>
+            </button>
+        </form>
+
+        <div class="info-box">
+            <i data-lucide="info"></i>
+            <span class="info-text">Your login activity is monitored and protected by AES-256 encryption. Unauthorized
+                access attempts will be logged and reported to the system security department.</span>
+        </div>
+    </div>
+
+    <!-- Authorized Footer -->
+    <footer class="authorized-footer">
+        <p class="footer-header"><i data-lucide="alert-triangle"></i> AUTHORIZED PERSONNEL ONLY</p>
+        <p class="footer-subtitle">STELLARIS UNIVERSITY RESEARCH • SYSTEM V4.2.0 • HOLOGRAPHIC PROTOCOL ACTIVE</p>
+    </footer>
+
+    <!-- Toasts -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Supabase Configuration & Authentication Script Binds -->
+    <script src="js/supabase.js"></script>
+    <script src="js/login.js"></script>
+</body>
+
+</html>
